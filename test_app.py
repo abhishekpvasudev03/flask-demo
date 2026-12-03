@@ -1,3 +1,5 @@
+
+
 from app import app
 
 def test_home_page():
@@ -6,4 +8,4 @@ def test_home_page():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Welcome to Flask!" in response.data
+    assert b"Hello! Welcome to my first Flask application." in response.data
