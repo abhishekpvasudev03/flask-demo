@@ -1,0 +1,85 @@
+
+name: Python Flask CI Pipeline
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  flask-ci:
+    name: Test and Build Flask Application
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout source code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # 3. Upgrade pip
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      # 4. Install dependencies
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      # 5. Check Python syntax
+      - name: Check Python Syntax
+        run: python -m compileall -q app.py test_app.py
+
+      # 6. Run automated tests
+      - name: Run Flask Tests
+        run: python -m pytest -v
+
+      # 7. Build application artifact
+      - name: Build Flask Application
+        run: |
+          mkdir -p dist
+
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+
+          files = [
+              Path("app.py"),
+              Path("requirements.txt")
+          ]
+
+          for folder in ["templates", "static"]:
+              directory = Path(folder)
+              if directory.exists():
+                  files.extend(
+                      file for file in directory.rglob("*")
+                      if file.is_file()
+                  )
+
+          with ZipFile(
+              "dist/flask-demo.zip",
+              "w",
+              ZIP_DEFLATED
+          ) as archive:
+              for file in files:
+                  archive.write(file, file.as_posix())
+
+          print("Flask application artifact created successfully!")
+          PY
+
+      # 8. Upload artifact to GitHub Actions
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flask-demo-build
+          path: dist/flask-demo.zip
+          retention-days: 7
